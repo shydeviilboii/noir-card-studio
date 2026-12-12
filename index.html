@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121210">
+<meta name="description" content="카드에 어울리는 소재와 색을 고르고 나만의 카드 스킨을 디자인해 보세요.">
+<title>NOIR — Card Studio</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f0e7;--muted:#aaa79d;--line:#3a3832;--accent:#e0edab;--panel:#1b1b18}
+*{box-sizing:border-box}
+body{margin:0;background:#121210;color:var(--ink);font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+button,input{font:inherit}
+button,a,input{-webkit-tap-highlight-color:transparent}
+button,a{color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+[hidden]{display:none!important}
+.shell{max-width:1224px;margin:auto;padding:0 42px}
+header{min-height:82px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:20px}
+.brand{font:italic 34px/.8 Georgia,serif;letter-spacing:-.09em}
+.brand small{font:10px system-ui;letter-spacing:.23em;color:var(--muted);margin-left:12px}
+header a,footer a{color:var(--muted);text-underline-offset:4px}
+main{display:grid;grid-template-columns:1.43fr 1fr;gap:48px;padding:42px 0 28px;align-items:start}
+.stage{display:flex;flex-direction:column;min-width:0}
+.stage-head,.stage-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font:11px/1.5 ui-monospace,monospace;letter-spacing:.13em}
+.stage-head{margin-bottom:12px}
+.stage-foot{margin-top:12px}
+.stage-head span:first-child::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:9px}
+.view{display:grid;place-items:center;min-height:385px;padding:11%;background:radial-gradient(ellipse at 47% 47%,#393831,#22221e 62%,#191916);border:1px solid var(--line)}
+#preview{display:block;width:100%;height:auto;border-radius:5% / 8%;box-shadow:0 26px 53px #0009,0 2px 7px #0008;touch-action:pan-y}
+.steps{display:flex;gap:6px;margin-bottom:22px}
+.step-tab{flex:1;border:1px solid var(--line);background:transparent;padding:8px 4px;color:var(--muted);border-radius:3px;font-size:13px}
+.step-tab[aria-current=step]{border-color:var(--accent);color:var(--accent)}
+h1{margin:0;font-size:clamp(29px,3.6vw,49px);font-weight:650;line-height:1.18;letter-spacing:-.075em}
+.intro{color:var(--muted);margin:9px 0 18px;font-size:14px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choice,.finish,.sticker,.minor{background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.choice{padding:7px 7px 8px;text-align:left;min-width:0}
+.choice canvas{display:block;width:100%;height:auto;border-radius:3px;margin-bottom:5px}
+.choice span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[aria-pressed=true]{border-color:var(--accent)!important}
+.field{margin:0 0 13px}
+.field label,.field legend,.label{display:block;margin:0 0 5px;font-size:13px}
+fieldset.field{border:0;padding:0;min-width:0}
+input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:4px}
+input[type=file]{max-width:100%;font-size:13px;color:var(--muted)}
+input::file-selector-button,.minor{padding:6px 10px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-right:7px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two label{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);background:var(--panel);border-radius:4px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row .minor{margin:0}
+.finish{padding:8px 10px;flex:1}
+.sticker{font:21px/1.35 system-ui;padding:5px 9px;min-width:42px}
+.actions{display:flex;gap:8px;margin-top:20px}
+.actions button{min-height:47px;padding:10px 15px;border-radius:4px}
+.primary{flex:1;background:var(--accent);border:1px solid var(--accent);color:#1b2110;font-weight:700}
+.primary:disabled{opacity:.55;cursor:wait}
+.back{background:transparent;border:1px solid var(--line);color:var(--ink)}
+#status{margin:7px 0 0;color:var(--accent);font-size:13px}
+#status:empty{display:none}
+footer{border-top:1px solid var(--line);padding:15px 0 25px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;color:var(--ink)}
+footer p{margin:8px 0 0}
+@media(max-width:800px){.shell{padding:0 20px}header{min-height:62px}main{display:block;padding-top:22px}.view{min-height:0;padding:8% 13%}.stage-foot{margin-bottom:20px}.steps{margin-bottom:15px}}
+@media(max-width:360px){.shell{padding:0 13px}.brand small{margin-left:7px}.view{padding:8% 10%}.choice span{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand">NOIR<small>CARD STUDIO</small></div><a href="#wallet">Wallet 안내</a></header>
+<main>
+<section class="stage" aria-label="카드 미리보기">
+<div class="stage-head"><span>LIVE PREVIEW</span><span id="preview-finish">GLOSS</span></div>
+<div class="view"><canvas id="preview" width="1024" height="646" aria-label="현재 디자인한 카드 스킨 미리보기">카드 스킨 미리보기</canvas></div>
+<div class="stage-foot"><span id="preview-name">OBSIDIAN</span><span>1024 × 646 PX</span></div>
+</section>
+<section class="editor" aria-label="카드 편집기">
+<nav class="steps" aria-label="편집 단계">
+<button class="step-tab" type="button" data-step="0">디자인</button>
+<button class="step-tab" type="button" data-step="1">커스텀</button>
+<button class="step-tab" type="button" data-step="2">마감</button>
+</nav>
+<h1 id="step-title" tabindex="-1">카드 디자인 선택</h1>
+<p class="intro" id="step-description">스킨의 바탕이 될 디자인을 골라봐.</p>
+<div id="design" class="choices" aria-label="기본 디자인"></div>
+<div id="custom" hidden>
+<div class="field"><label for="photo">내 사진 추가</label><input id="photo" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,image/gif"></div>
+<div id="photo-options" hidden>
+<div class="two">
+<div class="field"><label for="photo-x">가로 위치</label><input id="photo-x" type="range" min="0" max="100" value="50"></div>
+<div class="field"><label for="photo-y">세로 위치</label><input id="photo-y" type="range" min="0" max="100" value="50"></div>
+<div class="field"><label for="photo-zoom">확대</label><input id="photo-zoom" type="range" min="100" max="300" value="100"></div>
+<div class="field"><label for="photo-opacity">사진 강도</label><input id="photo-opacity" type="range" min="5" max="100" value="85"></div>
+</div>
+<button class="minor field" type="button" id="remove-photo">사진 제거</button>
+</div>
+<div class="field"><label for="card-text">카드 문구</label><input id="card-text" type="text" maxlength="32" placeholder="이름 또는 짧은 문구" autocomplete="off"></div>
+<div class="two">
+<fieldset class="field"><legend>글꼴</legend><div class="row" id="fonts"></div></fieldset>
+<div class="field"><label for="text-color">글자색</label><input id="text-color" type="color" value="#fff5e5"></div>
+</div>
+</div>
+<div id="finish" hidden>
+<fieldset class="field"><legend>스티커</legend><div class="row" id="stickers"></div></fieldset>
+<div id="sticker-options" hidden>
+<div class="two">
+<div class="field"><label for="sticker-x">가로 위치</label><input id="sticker-x" type="range" min="10" max="90"></div>
+<div class="field"><label for="sticker-y">세로 위치</label><input id="sticker-y" type="range" min="12" max="88"></div>
+</div>
+<div class="field"><label for="active-sticker">편집할 스티커</label><select id="active-sticker"></select> <button class="minor" type="button" id="remove-sticker">제거</button></div>
+</div>
+<fieldset class="field"><legend>표면 마감</legend><div class="row" id="finishes"></div></fieldset>
+</div>
+<div class="actions"><button type="button" class="back" id="back" hidden>이전</button><button type="button" class="primary" id="next">다음</button></div>
+<p id="status" role="status"></p>
+</section>
+</main>
+<footer>
+<details id="wallet"><summary>Apple Wallet 적용 안내</summary>
+<p>PNG는 카드 스킨 이미지로 저장돼. Apple Wallet에 등록된 결제 카드의 이미지를 이 사이트에서 바꿀 수는 없어. <a href="https://developer.apple.com/documentation/passkit/implementing-wallet-extensions" target="_blank" rel="noopener">Apple 개발자 문서</a></p></details>
+<p>사진과 문구는 브라우저에서만 처리돼.</p>
+</footer>
+</div>
+<script>
+const byId = id => document.getElementById(id);
+const W = 1024, H = 646;
+const themes = [
+  { name:'Obsidian', colors:['#070708','#323439','#9f9c94','#e3dbca'], style:'ribbons' },
+  { name:'Merlot', colors:['#17090e','#612b3c','#ce7e79','#f0c9b6'], style:'orbit' },
+  { name:'Sterling', colors:['#303339','#7a8288','#d6dcdf','#fbf9f1'], style:'ribbons' },
+  { name:'Tundra', colors:['#111a15','#354a3e','#9fbd92','#e3edba'], style:'orbit' },
+  { name:'Bone', colors:['#655d4c','#b9ab8d','#e4d7bb','#fff0d0'], style:'contour' },
+  { name:'Ultraviolet', colors:['#100f26','#3f376d','#926eba','#dfb2ec'], style:'contour' }
+];
+const typefaces = [
+  ['고딕','650 38px system-ui'], ['세리프','italic 42px Georgia'], ['모노','36px ui-monospace, monospace']
+];
+const finishNames = [['gloss','유광'],['matte','무광'],['holo','홀로그램']];
+const stickerNames = [['✦','반짝임'],['✶','별'],['♡','하트'],['☾','달'],['♢','다이아'],['✿','꽃'],['⚡','번개'],['🦋','나비'],['🎀','리본'],['🍒','체리']];
+const state = { step:0, theme:0, font:0, finish:'gloss', photo:null, stickers:[], active:-1 };
+const artwork = themes.map(theme => {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  paintArtwork(canvas.getContext('2d'), theme);
+  return canvas;
+});
+
+function paintArtwork(ctx, theme) {
+  const [shadow,mid,light,highlight] = theme.colors;
+  const bg = ctx.createLinearGradient(0,650,890,0);
+  [[0,shadow],[.41,mid],[.71,shadow],[1,mid]].forEach(([at,color]) => bg.addColorStop(at,color));
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+  const metallic = ctx.createLinearGradient(120,600,890,100);
+  [[0,mid],[.27,light],[.4,shadow],[.62,highlight],[.77,mid],[1,light]].forEach(([at,color]) => metallic.addColorStop(at,color));
+  ctx.strokeStyle = metallic;
+  if (theme.style === 'ribbons') {
+    for (let i=0;i<172;i++) {
+      ctx.globalAlpha = .24 + .58 * Math.sin(i/172*Math.PI);
+      ctx.lineWidth = i%4===0 ? 2.4 : 1;
+      ctx.beginPath();
+      ctx.moveTo(-140,640+i*2.1);
+      ctx.bezierCurveTo(335,290+i*3,228,-180+i*4,1120,60+i*2.5);
+      ctx.stroke();
+    }
+  } else if (theme.style === 'orbit') {
+    ctx.save();
+    ctx.translate(702,288);
+    ctx.rotate(-.55);
+    for (let i=0;i<92;i++) {
+      ctx.globalAlpha = .25 + .5*Math.sin(i/92*Math.PI);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(i*1.6,-i*.55,70+i*6.1,35+i*2.3,.1+i*.004,0,Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    for (let i=0;i<89;i++) {
+      ctx.globalAlpha = .36 + .35*Math.sin(i/89*Math.PI);
+      ctx.lineWidth = i%4===0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(-35,i*9-170);
+      ctx.bezierCurveTo(260,i*7-300,425,740-i*4,1065,250+i*3.5);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  const shading = ctx.createRadialGradient(690,220,100,520,305,720);
+  shading.addColorStop(0,'#0000');
+  shading.addColorStop(1,'#0007');
+  ctx.fillStyle = shading;
+  ctx.fillRect(0,0,W,H);
+  let seed = 377;
+  for (let i=0;i<14500;i++) {
+    seed = (Math.imul(1664525,seed)+1013904223) >>> 0;
+    const x = seed%W;
+    seed = (Math.imul(1664525,seed)+1013904223) >>> 0;
+    ctx.fillStyle = i%2===0 ? '#ffffff19' : '#00000024';
+    ctx.fillRect(x,seed%H,1+(seed%3),1);
+  }
+}
+
+function render() {
+  const ctx = byId('preview').getContext('2d');
+  ctx.drawImage(artwork[state.theme],0,0);
+  if (state.photo) {
+    const image = state.photo;
+    const scale = Math.max(W/image.naturalWidth,H/image.naturalHeight) * Number(byId('photo-zoom').value)/100;
+    const width = image.naturalWidth*scale, height = image.naturalHeight*scale;
+    ctx.globalAlpha = Number(byId('photo-opacity').value)/100;
+    ctx.drawImage(image,(W-width)*Number(byId('photo-x').value)/100,(H-height)*Number(byId('photo-y').value)/100,width,height);
+    ctx.globalAlpha = 1;
+  }
+  if (state.finish !== 'matte') {
+    const shine = ctx.createLinearGradient(130,70,850,660);
+    const colors = state.finish === 'holo'
+      ? ['#cf80fc00','#db8eff66','#75cbff43','#9effb44a','#ffbb8155','#ff9cd500']
+      : ['#fff0','#fff0','#fff2','#fff5','#fff0','#fff0'];
+    colors.forEach((color,i) => shine.addColorStop(i/(colors.length-1),color));
+    ctx.fillStyle = shine;
+    ctx.fillRect(0,0,W,H);
+  }
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.font = '68px system-ui, sans-serif';
+  ctx.fillStyle = '#fff6e3';
+  for (const sticker of state.stickers) {
+    ctx.fillText(sticker.symbol,sticker.x*W/100,sticker.y*H/100);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = typefaces[state.font][1];
+  ctx.fillStyle = byId('text-color').value;
+  ctx.shadowColor = '#0009';
+  ctx.shadowBlur = 8;
+  ctx.fillText(byId('card-text').value.trim(),56,H-63,W-112);
+  ctx.shadowBlur = 0;
+  byId('preview-name').textContent = themes[state.theme].name.toUpperCase();
+  byId('preview-finish').textContent = state.finish.toUpperCase();
+}
+
+function appendOption(container, label, choose, pressed) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  if (pressed !== undefined) button.setAttribute('aria-pressed',String(pressed));
+  button.textContent = label;
+  button.addEventListener('click',choose);
+  byId(container).append(button);
+  return button;
+}
+
+function pressOnly(button) {
+  for (const sibling of button.parentElement.children) {
+    sibling.setAttribute('aria-pressed',String(sibling===button));
+  }
+}
+
+themes.forEach((theme,i) => {
+  const button = appendOption('design',theme.name,() => {
+    state.theme = i;
+    pressOnly(button);
+    render();
+  },i===0);
+  button.className = 'choice';
+  const thumb = document.createElement('canvas');
+  thumb.width = 240;
+  thumb.height = 152;
+  thumb.setAttribute('aria-hidden','true');
+  thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
+  const caption = document.createElement('span');
+  caption.textContent = theme.name;
+  button.replaceChildren(thumb,caption);
+});
+
+typefaces.forEach(([label],i) => {
+  const button = appendOption('fonts',label,() => {
+    state.font = i;
+    pressOnly(button);
+    render();
+  },i===0);
+  button.className = 'minor';
+});
+
+finishNames.forEach(([key,label]) => {
+  const button = appendOption('finishes',label,() => {
+    state.finish = key;
+    pressOnly(button);
+    render();
+  },key===state.finish);
+  button.className = 'finish';
+});
+
+stickerNames.forEach(([symbol,label]) => {
+  const button = appendOption('stickers',symbol,() => {
+    if (state.stickers.length>=12) {
+      showStatus('스티커는 최대 12개까지 추가할 수 있어.');
+      return;
+    }
+    const i = state.stickers.length;
+    state.stickers.push({symbol,label,x:78-i%4*17,y:28+Math.floor(i/4)*17});
+    state.active = i;
+    syncStickers();
+    showStatus('');
+    render();
+  });
+  button.className = 'sticker';
+  button.setAttribute('aria-label',label+' 스티커 추가');
+});
+
+function syncStickers() {
+  const select = byId('active-sticker');
+  select.replaceChildren(...state.stickers.map(({symbol,label},i) => new Option((i+1)+'. '+symbol+' '+label,String(i))));
+  byId('sticker-options').hidden = state.active < 0;
+  if (state.active < 0) return;
+  select.value = String(state.active);
+  byId('sticker-x').value = state.stickers[state.active].x;
+  byId('sticker-y').value = state.stickers[state.active].y;
+}
+
+byId('active-sticker').addEventListener('change',event => {
+  state.active = Number(event.target.value);
+  syncStickers();
+});
+byId('remove-sticker').addEventListener('click',() => {
+  state.stickers.splice(state.active,1);
+  state.active = Math.min(state.active,state.stickers.length-1);
+  syncStickers();
+  showStatus('');
+  render();
+});
+for (const axis of ['x','y']) {
+  byId('sticker-'+axis).addEventListener('input',event => {
+    state.stickers[state.active][axis] = Number(event.target.value);
+    render();
+  });
+}
+for (const id of ['photo-x','photo-y','photo-zoom','photo-opacity','card-text','text-color']) {
+  byId(id).addEventListener('input',render);
+}
+
+let photoRequest = 0;
+byId('photo').addEventListener('change',async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const request = ++photoRequest;
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+    if (request !== photoRequest) return;
+    state.photo = image;
+    byId('photo-options').hidden = false;
+    showStatus('');
+    render();
+  } catch {
+    if (request === photoRequest) {
+      event.target.value = '';
+      showStatus('이 사진을 열 수 없어. JPG, PNG 또는 WebP로 다시 시도해 봐.');
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+
+byId('remove-photo').addEventListener('click',() => {
+  photoRequest++;
+  state.photo = null;
+  byId('photo').value = '';
+  byId('photo-options').hidden = true;
+  for (const [id,value] of [['photo-x',50],['photo-y',50],['photo-zoom',100],['photo-opacity',85]]) {
+    byId(id).value = value;
+  }
+  showStatus('');
+  render();
+});
+
+const steps = [
+  ['design','카드 디자인 선택','스킨의 바탕이 될 디자인을 골라봐.'],
+  ['custom','나만의 카드 편집','사진을 넣거나 문구와 글꼴을 바꿔봐.'],
+  ['finish','스티커와 마감','스티커와 표면 질감을 고르고 PNG로 저장해.']
+];
+
+function showStatus(message) {
+  byId('status').textContent = message;
+}
+
+function goTo(step, focus = true) {
+  state.step = step;
+  steps.forEach(([id],i) => { byId(id).hidden = i!==step; });
+  document.querySelectorAll('.step-tab').forEach((tab,i) => {
+    if (i===step) tab.setAttribute('aria-current','step');
+    else tab.removeAttribute('aria-current');
+  });
+  byId('step-title').textContent = steps[step][1];
+  byId('step-description').textContent = steps[step][2];
+  byId('back').hidden = step===0;
+  byId('next').textContent = step===2 ? 'PNG 다운로드' : '다음';
+  showStatus('');
+  if (focus) byId('step-title').focus({preventScroll:true});
+}
+
+document.querySelectorAll('.step-tab').forEach(tab => {
+  tab.addEventListener('click',() => goTo(Number(tab.dataset.step)));
+});
+byId('back').addEventListener('click',() => goTo(state.step-1));
+byId('next').addEventListener('click',() => {
+  if (state.step < 2) {
+    goTo(state.step+1);
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = byId('preview').toDataURL('image/png');
+  link.download = 'noir-'+themes[state.theme].name.toLowerCase()+'.png';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  showStatus('PNG 다운로드를 시작했어.');
+});
+document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byId('wallet').open = true; });
+goTo(0,false);
+render();
+</script>
+</body>
+</html>
