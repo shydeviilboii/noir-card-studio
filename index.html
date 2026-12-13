@@ -55,7 +55,7 @@ h1{margin:0;font-size:clamp(29px,3.6vw,49px);font-weight:650;line-height:1.18;le
 .choice canvas{display:block;width:100%;height:auto;border-radius:3px;margin-bottom:5px}
 .choice span{display:block;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .choice canvas{background:#24231f}
-.collections{display:flex;gap:6px;margin-bottom:12px}
+.collections{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .collections button{margin:0}
 .source-note{color:var(--muted);font-size:12px;margin:9px 0 0}
 .source-note a{color:inherit;text-underline-offset:3px}
@@ -108,10 +108,14 @@ footer p{margin:8px 0 0}
 <div id="design">
 <div class="collections" aria-label="디자인 종류">
 <button class="minor" type="button" data-collection="premium" aria-pressed="true">아메리칸 익스프레스</button>
+<button class="minor" type="button" data-collection="domestic" aria-pressed="false">국내 카드</button>
+<button class="minor" type="button" data-collection="global" aria-pressed="false">해외 카드</button>
 <button class="minor" type="button" data-collection="original" aria-pressed="false">NOIR 오리지널</button>
 </div>
 <div id="design-choices" class="choices" aria-label="카드 디자인"></div>
-<p id="premium-credit" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
+<p data-source="premium" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
+<p data-source="domestic" class="source-note" hidden>공식 상품 이미지 · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1777" target="_blank" rel="noopener">삼성카드 TITANIUM</a> · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1483" target="_blank" rel="noopener">taptap O</a> · <a href="https://www.kakaobank.com/products/checkcard" target="_blank" rel="noopener">카카오뱅크</a></p>
+<p data-source="global" class="source-note" hidden>공식 상품 이미지 · <a href="https://creditcards.chase.com/rewards-credit-cards/sapphire" target="_blank" rel="noopener">Chase</a> · <a href="https://www.capitalone.com/credit-cards/venture-x/" target="_blank" rel="noopener">Capital One</a> · <a href="https://www.citi.com/credit-cards/citi-strata-elite-credit-card" target="_blank" rel="noopener">Citi</a></p>
 </div>
 <div id="custom" hidden>
 <div class="photo-row"><label for="photo" class="minor photo-picker"><span id="photo-label">사진 추가</span><input id="photo" class="sr-only" type="file" accept="image/*,.heic,.heif"></label><button class="minor" type="button" id="remove-photo" hidden>사진 제거</button></div>
@@ -168,6 +172,15 @@ const themes = [
   { name:'Platinum', art:'platinum', holder:holderAreas.platinum },
   { name:'Gold', art:'gold', holder:holderAreas.gold },
   { name:'Delta Reserve', art:'delta-reserve', holder:holderAreas.delta },
+  { name:'삼성 THE iD. TITANIUM', variant:'Everlasting Glow', art:'samsung-titanium-glow', collection:'domestic', holder:{x:116,y:581,color:'#f5ecd9'} },
+  { name:'삼성 THE iD. TITANIUM', variant:'with Dignity', art:'samsung-titanium-dignity', collection:'domestic', holder:{x:116,y:581,color:'#e7e5e1'} },
+  { name:'삼성카드 taptap O', art:'samsung-taptap-o', collection:'domestic', holder:{x:105,y:577,color:'#59273d'} },
+  { name:'카카오뱅크 라이언', variant:'I HAVE A CAT', art:'kakao-friends-ryan', collection:'domestic', holder:{x:215,y:579,color:'#092839'} },
+  { name:'카카오뱅크 춘식이', variant:'I HAVE A LION', art:'kakao-friends-choonsik', collection:'domestic', holder:{x:215,y:579,color:'#09365c'} },
+  { name:'Chase Sapphire Reserve', art:'chase-sapphire-reserve', collection:'global', holder:{x:62,y:565,color:'#e9e8ea'} },
+  { name:'Chase Sapphire Preferred', art:'chase-sapphire-preferred', collection:'global', holder:{x:62,y:565,color:'#f1f4fb'} },
+  { name:'Capital One Venture X', art:'capital-one-venture-x', collection:'global', holder:{x:95,y:565,color:'#e3eaf0'} },
+  { name:'Citi Strata Elite', art:'citi-strata-elite', collection:'global', holder:{x:85,y:558,color:'#e6e6e6'} },
   { name:'Obsidian', colors:['#070708','#323439','#9f9c94','#e3dbca'], style:'ribbons' },
   { name:'Merlot', colors:['#17090e','#612b3c','#ce7e79','#f0c9b6'], style:'orbit' },
   { name:'Sterling', colors:['#303339','#7a8288','#d6dcdf','#fbf9f1'], style:'ribbons' },
@@ -186,8 +199,13 @@ const preview = byId('preview');
 const previewFrame = byId('preview-frame');
 const nameHandle = byId('name-handle');
 let renderedName;
-const themeByCollection = { premium:0, original:themes.findIndex(theme=>!theme.art) };
+function collectionFor(theme) {
+  return theme.collection ?? (theme.art ? 'premium' : 'original');
+}
+const themeByCollection = {};
+themes.forEach((theme,index) => { themeByCollection[collectionFor(theme)] ??= index; });
 const unavailableArtwork = new Set();
+const requestedArtwork = new Set();
 const issuerImages = new Map();
 const artwork = themes.map(theme => {
   if (theme.art) return null;
@@ -333,6 +351,7 @@ function restoreHolderBackground(canvas,holder,maskSource=canvas) {
 let centurionMaskSource;
 async function cleanIssuerArtwork(theme) {
   const canvas = issuerCanvas(await loadIssuerImage(theme.art));
+  if (!theme.holder?.box) return canvas;
   if (theme.holder===holderAreas.centurion && theme.art!=='centurion-black') {
     centurionMaskSource ??= loadIssuerImage('centurion-black').then(issuerCanvas);
     restoreHolderBackground(canvas,theme.holder,await centurionMaskSource);
@@ -402,7 +421,8 @@ function render() {
   }
   paintName(ctx);
   previewFrame.toggleAttribute('data-pan',state.step===1 && Boolean(state.photo));
-  byId('preview-name').textContent = themes[state.theme].name.toUpperCase();
+  const {name,variant} = themes[state.theme];
+  byId('preview-name').textContent = [name,variant].filter(Boolean).join(' · ').toUpperCase();
   byId('preview-finish').textContent = state.finish.toUpperCase();
   byId('next').disabled = state.step===2 && !cardArt;
 }
@@ -435,7 +455,7 @@ function selectTheme(i) {
 }
 
 const themeButtons = themes.map((theme,i) => {
-  const collection = theme.art ? 'premium' : 'original';
+  const collection = collectionFor(theme);
   const button = appendOption('design-choices',theme.name,() => {
     themeByCollection[collection] = i;
     selectTheme(i);
@@ -448,29 +468,35 @@ const themeButtons = themes.map((theme,i) => {
   thumb.height = 152;
   thumb.setAttribute('aria-hidden','true');
   const caption = document.createElement('span');
-  caption.textContent = theme.name;
+  caption.textContent = [theme.name,theme.variant].filter(Boolean).join(' · ');
   button.replaceChildren(thumb,caption);
-  const drawThumb = () => thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
-  if (theme.art) {
+  if (artwork[i]) thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
+  return button;
+});
+
+function loadCollection(collection) {
+  themes.forEach((theme,i) => {
+    if (!theme.art || collectionFor(theme)!==collection || requestedArtwork.has(i)) return;
+    requestedArtwork.add(i);
     cleanIssuerArtwork(theme).then(canvas => {
       artwork[i] = canvas;
-      drawThumb();
+      themeButtons[i].querySelector('canvas').getContext('2d').drawImage(canvas,0,0,240,152);
       if (state.theme===i) render();
     }).catch(() => {
       unavailableArtwork.add(i);
       if (state.theme===i) selectTheme(i);
     });
-  } else drawThumb();
-  return button;
-});
+  });
+}
 
 document.querySelectorAll('.collections button').forEach(button => {
   button.addEventListener('click',() => {
     const collection = button.dataset.collection;
     pressOnly(button);
     themeButtons.forEach(option => { option.hidden = option.dataset.collection !== collection; });
-    byId('premium-credit').hidden = collection !== 'premium';
+    document.querySelectorAll('[data-source]').forEach(note => { note.hidden = note.dataset.source !== collection; });
     selectTheme(themeByCollection[collection]);
+    loadCollection(collection);
   });
 });
 
@@ -698,7 +724,8 @@ byId('next').addEventListener('click',() => {
   }
   const link = document.createElement('a');
   link.href = byId('preview').toDataURL('image/png');
-  link.download = 'noir-'+themes[state.theme].name.toLowerCase().replaceAll(' ','-')+'.png';
+  const theme = themes[state.theme];
+  link.download = 'noir-'+(theme.art ?? theme.name.toLowerCase())+'.png';
   document.body.append(link);
   link.click();
   link.remove();
@@ -708,6 +735,7 @@ document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byI
 byId('text-color').value = themes[state.theme].holder.color;
 syncTextColor();
 goTo(0,false);
+loadCollection('premium');
 </script>
 </body>
 </html>
