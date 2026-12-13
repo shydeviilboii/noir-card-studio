@@ -70,6 +70,7 @@ input::file-selector-button,.minor{padding:6px 10px;color:var(--ink);background:
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .two label{display:flex;justify-content:space-between}
 input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+input[type=checkbox]{accent-color:var(--accent)}
 input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);background:var(--panel);border-radius:4px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .row .minor{margin:0}
@@ -96,8 +97,8 @@ footer p{margin:8px 0 0}
 <section class="stage" aria-label="카드 미리보기">
 <div class="stage-head"><span>LIVE PREVIEW</span><span id="preview-finish">GLOSS</span></div>
 <div class="view"><div id="preview-frame" class="preview-frame"><canvas id="preview" width="1024" height="646" aria-label="현재 디자인한 카드 스킨 미리보기">카드 스킨 미리보기</canvas><button class="name-handle" id="name-handle" type="button" aria-label="카드 이름 위치 이동" aria-describedby="name-hint" hidden></button></div></div>
-<div class="stage-foot"><span id="preview-name">OBSIDIAN</span><span>1024 × 646 PX</span></div>
-<p class="source-note" id="card-fee" hidden><a id="card-fee-source" target="_blank" rel="noopener"></a></p>
+<div class="stage-foot"><span id="preview-name">OBSIDIAN</span><span id="output-size">1024 × 646 PX</span></div>
+<p class="source-note" id="card-fee" hidden><a id="card-fee-source" target="_blank" rel="noopener"></a> <a id="card-art-source" target="_blank" rel="noopener" hidden></a></p>
 </section>
 <section class="editor" aria-label="카드 편집기">
 <nav class="steps" aria-label="편집 단계">
@@ -110,14 +111,14 @@ footer p{margin:8px 0 0}
 <div id="design">
 <div class="collections" aria-label="디자인 종류">
 <button class="minor" type="button" data-collection="premium" aria-pressed="true">아메리칸 익스프레스</button>
-<button class="minor" type="button" data-collection="elite" aria-pressed="false">고연회비 카드</button>
+<button class="minor" type="button" data-collection="elite" aria-pressed="false">하이엔드 카드</button>
 <button class="minor" type="button" data-collection="domestic" aria-pressed="false">국내 카드</button>
 <button class="minor" type="button" data-collection="global" aria-pressed="false">해외 카드</button>
 <button class="minor" type="button" data-collection="original" aria-pressed="false">NOIR 오리지널</button>
 </div>
 <div id="design-choices" class="choices" aria-label="카드 디자인"></div>
 <p data-source="premium" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
-<p data-source="elite" class="source-note" hidden>연회비는 발급처가 공개한 본인 카드 기준이야. 현대카드 the Black은 <a href="https://x.com/sarrJIMIN/status/1994730888631128412" target="_blank" rel="noopener">공개된 Edition3 플레이트 이미지</a>를 사용했어.</p>
+<p data-source="elite" class="source-note" hidden>초청 전용 카드와 고연회비 카드 디자인. 카드별 안내에서 연회비 또는 발급 조건을 확인할 수 있어.</p>
 <p data-source="domestic" class="source-note" hidden>공식 상품 이미지 · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1777" target="_blank" rel="noopener">삼성카드 TITANIUM</a> · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1483" target="_blank" rel="noopener">taptap O</a> · <a href="https://www.kakaobank.com/products/checkcard" target="_blank" rel="noopener">카카오뱅크</a></p>
 <p data-source="global" class="source-note" hidden>공식 상품 이미지 · <a href="https://creditcards.chase.com/rewards-credit-cards/sapphire" target="_blank" rel="noopener">Chase</a> · <a href="https://www.capitalone.com/credit-cards/venture-x/" target="_blank" rel="noopener">Capital One</a> · <a href="https://www.citi.com/credit-cards/citi-strata-elite-credit-card" target="_blank" rel="noopener">Citi</a></p>
 </div>
@@ -148,6 +149,7 @@ footer p{margin:8px 0 0}
 <div class="field"><label for="active-sticker">편집할 스티커</label><select id="active-sticker"></select> <button class="minor" type="button" id="remove-sticker">제거</button></div>
 </div>
 <fieldset class="field"><legend>표면 마감</legend><div class="row" id="finishes"></div></fieldset>
+<label class="edit-hint"><input id="export-hd" type="checkbox"> 고해상도 PNG (2048 × 1292)</label>
 </div>
 <div class="actions"><button type="button" class="back" id="back" hidden>이전</button><button type="button" class="primary" id="next">다음</button></div>
 <p id="status" role="status"></p>
@@ -180,8 +182,15 @@ const themes = [
   { name:'Platinum', art:'platinum', holder:holderAreas.platinum },
   { name:'Gold', art:'gold', holder:holderAreas.gold },
   { name:'Delta Reserve', art:'delta-reserve', holder:holderAreas.delta },
+  { name:'Dubai First Royale', art:'dubai-first-royale', collection:'elite', holder:{x:124,y:569,color:'#e1c683'},
+    access:{label:'UAE 초청 전용',url:'https://www.emirates247.com/eb247/news/diamond-studded-card-shows-you-ve-arrived-2008-03-10-1.216200'},
+    source:{label:'Khaleej Times 이미지',url:'https://media.assettype.com/khaleejtimes-arabic%2F2025-06-02%2Fw2e22c7l%2FWhatsApp_Image_2025_05_16_at_12_27_03.jpeg'} },
+  { name:'HSBC Privé', art:'hsbc-prive', collection:'elite', holder:{x:116,y:567,color:'#efefed'},
+    access:{label:'HSBC 프라이빗 뱅킹 초청 전용',url:'https://www.about.hsbc.com.hk/news-and-media/hsbc-launches-its-most-prestigious-credit-card-for-global-private-banking-clients'},
+    source:{label:'보도용 이미지',url:'https://www.passionateinmarketing.com/hsbc-india-launches-its-most-prestigious-credit-card-for-its-global-private-banking-clients/'} },
   { name:'현대카드 the Black Edition3', art:'hyundai-the-black-edition3', collection:'elite', holder:{x:112,y:576,color:'#eeebe6'},
-    fee:{label:'연회비 250만원',url:'https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=TBE3&cardflag=RC'} },
+    fee:{label:'연회비 250만원',url:'https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=TBE3&cardflag=RC'},
+    source:{label:'Edition3 플레이트 이미지',url:'https://x.com/sarrJIMIN/status/1994730888631128412'} },
   { name:'하나카드 CLUB1 200', art:'hana-club1-200', collection:'elite', holder:{x:95,y:581,color:'#e4c772'},
     fee:{label:'연회비 200만원',url:'https://www.hanacard.co.kr/PI15000000N.web?mID=PI15000000N&schID=pcd'} },
   { name:'삼성카드 RAUME O (아시아나)', art:'samsung-raume-o', collection:'elite', holder:{x:118,y:584,color:'#393635'},
@@ -371,8 +380,9 @@ function restoreHolderBackground(canvas,holder,maskSource=canvas) {
 
 let centurionMaskSource;
 async function cleanIssuerArtwork(theme) {
-  const canvas = issuerCanvas(await loadIssuerImage(theme.art));
-  if (!theme.holder?.box) return canvas;
+  const image = await loadIssuerImage(theme.art);
+  if (!theme.holder?.box) return image;
+  const canvas = issuerCanvas(image);
   if (theme.holder===holderAreas.centurion && theme.art!=='centurion-black') {
     centurionMaskSource ??= loadIssuerImage('centurion-black').then(issuerCanvas);
     restoreHolderBackground(canvas,theme.holder,await centurionMaskSource);
@@ -382,10 +392,12 @@ async function cleanIssuerArtwork(theme) {
   return canvas;
 }
 
-function paintName(ctx) {
+function paintName(ctx,showControls) {
   const text = byId('card-text').value.trim();
-  nameHandle.hidden = state.step!==1 || !text;
-  byId('name-hint').hidden = !text;
+  if (showControls) {
+    nameHandle.hidden = state.step!==1 || !text;
+    byId('name-hint').hidden = !text;
+  }
   if (!text) return;
   ctx.textAlign = 'left';
   const holder = themes[state.theme].holder;
@@ -395,20 +407,21 @@ function paintName(ctx) {
   const width = Math.min(ctx.measureText(text).width,holder ? 590 : W-76);
   const x = clamp(anchor.x,26,W-width-26);
   const y = clamp(anchor.y,39,H-39);
-  renderedName = {x,y,width};
   ctx.fillStyle = byId('text-color').value;
   ctx.shadowColor = '#0009';
   ctx.shadowBlur = 6;
   ctx.fillText(text,x,y,width);
   ctx.shadowBlur = 0;
-  Object.assign(nameHandle.style,{
-    left:100*(x-10)/W+'%', top:100*(y-33)/H+'%',
-    width:100*(width+20)/W+'%', height:100*66/H+'%'
-  });
+  if (showControls) {
+    renderedName = {x,y,width};
+    Object.assign(nameHandle.style,{
+      left:100*(x-10)/W+'%', top:100*(y-33)/H+'%',
+      width:100*(width+20)/W+'%', height:100*66/H+'%'
+    });
+  }
 }
 
-function render() {
-  const ctx = preview.getContext('2d');
+function paintCard(ctx, showControls = false) {
   const cardArt = artwork[state.theme];
   ctx.clearRect(0,0,W,H);
   if (cardArt) ctx.drawImage(cardArt,0,0,W,H);
@@ -440,18 +453,29 @@ function render() {
   for (const sticker of state.stickers) {
     ctx.fillText(sticker.symbol,sticker.x*W/100,sticker.y*H/100);
   }
-  paintName(ctx);
+  paintName(ctx,showControls);
+}
+
+function render() {
+  paintCard(preview.getContext('2d'),true);
   previewFrame.toggleAttribute('data-pan',state.step===1 && Boolean(state.photo));
-  const {name,variant,fee} = themes[state.theme];
+  const {name,variant,fee,access,source} = themes[state.theme];
+  const info = fee ?? access;
   byId('preview-name').textContent = [name,variant].filter(Boolean).join(' · ').toUpperCase();
-  byId('card-fee').hidden = !fee;
-  if (fee) {
-    const source = byId('card-fee-source');
-    source.textContent = fee.label+' · 공식 안내';
-    source.href = fee.url;
+  byId('card-fee').hidden = !info;
+  if (info) {
+    const detailLink = byId('card-fee-source');
+    detailLink.textContent = info.label+' · 안내';
+    detailLink.href = info.url;
+    const sourceLink = byId('card-art-source');
+    sourceLink.hidden = !source;
+    if (source) {
+      sourceLink.textContent = source.label;
+      sourceLink.href = source.url;
+    }
   }
   byId('preview-finish').textContent = state.finish.toUpperCase();
-  byId('next').disabled = state.step===2 && !cardArt;
+  byId('next').disabled = state.step===2 && !artwork[state.theme];
 }
 
 function appendOption(container, label, choose, pressed) {
@@ -497,11 +521,12 @@ const themeButtons = themes.map((theme,i) => {
   const caption = document.createElement('span');
   caption.textContent = [theme.name,theme.variant].filter(Boolean).join(' · ');
   button.replaceChildren(thumb,caption);
-  if (theme.fee) {
+  const info = theme.fee ?? theme.access;
+  if (info) {
     const fee = document.createElement('small');
     fee.className = 'choice-fee';
     fee.id = 'card-fee-'+i;
-    fee.textContent = theme.fee.label;
+    fee.textContent = info.label;
     button.setAttribute('aria-label',caption.textContent);
     button.setAttribute('aria-describedby',fee.id);
     button.append(fee);
@@ -753,13 +778,25 @@ document.querySelectorAll('.step-tab').forEach(tab => {
   tab.addEventListener('click',() => goTo(Number(tab.dataset.step)));
 });
 byId('back').addEventListener('click',() => goTo(state.step-1));
+byId('export-hd').addEventListener('change',event => {
+  byId('output-size').textContent = event.target.checked ? '2048 × 1292 PX' : '1024 × 646 PX';
+});
 byId('next').addEventListener('click',() => {
   if (state.step < 2) {
     goTo(state.step+1);
     return;
   }
+  let output = preview;
+  if (byId('export-hd').checked) {
+    output = document.createElement('canvas');
+    output.width = W*2;
+    output.height = H*2;
+    const ctx = output.getContext('2d');
+    ctx.scale(2,2);
+    paintCard(ctx);
+  }
   const link = document.createElement('a');
-  link.href = byId('preview').toDataURL('image/png');
+  link.href = output.toDataURL('image/png');
   const theme = themes[state.theme];
   link.download = 'noir-'+(theme.art ?? theme.name.toLowerCase())+'.png';
   document.body.append(link);
