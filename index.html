@@ -118,7 +118,7 @@ footer p{margin:8px 0 0}
 </div>
 <div id="design-choices" class="choices" aria-label="카드 디자인"></div>
 <p data-source="premium" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
-<p data-source="elite" class="source-note" hidden>초청 전용 카드와 고연회비 카드 디자인. 카드별 안내에서 연회비 또는 발급 조건을 확인할 수 있어.</p>
+<p data-source="elite" class="source-note" hidden>최근 출시 디자인부터 골라봐. 카드별로 출시 시점, 연회비 또는 발급 조건을 확인할 수 있어.</p>
 <p data-source="domestic" class="source-note" hidden>공식 상품 이미지 · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1777" target="_blank" rel="noopener">삼성카드 TITANIUM</a> · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1483" target="_blank" rel="noopener">taptap O</a> · <a href="https://www.kakaobank.com/products/checkcard" target="_blank" rel="noopener">카카오뱅크</a></p>
 <p data-source="global" class="source-note" hidden>공식 상품 이미지 · <a href="https://creditcards.chase.com/rewards-credit-cards/sapphire" target="_blank" rel="noopener">Chase</a> · <a href="https://www.capitalone.com/credit-cards/venture-x/" target="_blank" rel="noopener">Capital One</a> · <a href="https://www.citi.com/credit-cards/citi-strata-elite-credit-card" target="_blank" rel="noopener">Citi</a></p>
 </div>
@@ -182,9 +182,12 @@ const themes = [
   { name:'Platinum', art:'platinum', holder:holderAreas.platinum },
   { name:'Gold', art:'gold', holder:holderAreas.gold },
   { name:'Delta Reserve', art:'delta-reserve', holder:holderAreas.delta },
-  { name:'Dubai First Royale', art:'dubai-first-royale', collection:'elite', holder:{x:124,y:569,color:'#e1c683'},
-    access:{label:'UAE 초청 전용',url:'https://www.emirates247.com/eb247/news/diamond-studded-card-shows-you-ve-arrived-2008-03-10-1.216200'},
-    source:{label:'Khaleej Times 이미지',url:'https://media.assettype.com/khaleejtimes-arabic%2F2025-06-02%2Fw2e22c7l%2FWhatsApp_Image_2025_05_16_at_12_27_03.jpeg'} },
+  { name:'Robinhood Platinum Card', art:'robinhood-platinum', collection:'elite', holder:{x:76,y:567,color:'#2d2c2b'},
+    access:{label:'2026년 출시 · 초청 전용',url:'https://robinhood.com/us/en/support/articles/robinhood-platinum-card-waitlist/'},
+    source:{label:'Robinhood 출시 이미지',url:'https://robinhood.com/newsroom/robinhood-platinum-card-rollout/'} },
+  { name:'Chase Sapphire Reserve for Business', art:'chase-sapphire-reserve-business', collection:'elite', holder:{x:72,y:567,color:'#e9e8ea'},
+    access:{label:'2025년 출시 · 비즈니스',url:'https://media.chase.com/news/the-most-rewarding-cards-are-here'},
+    source:{label:'Chase 공식 상품 이미지',url:'https://creditcards.chase.com/business-credit-cards/sapphire/reserve'} },
   { name:'HSBC Privé', art:'hsbc-prive', collection:'elite', holder:{x:116,y:567,color:'#efefed'},
     access:{label:'HSBC 프라이빗 뱅킹 초청 전용',url:'https://www.about.hsbc.com.hk/news-and-media/hsbc-launches-its-most-prestigious-credit-card-for-global-private-banking-clients'},
     source:{label:'보도용 이미지',url:'https://www.passionateinmarketing.com/hsbc-india-launches-its-most-prestigious-credit-card-for-its-global-private-banking-clients/'} },
@@ -202,6 +205,9 @@ const themes = [
   { name:'Marriott Bonvoy Brilliant', art:'marriott-bonvoy-brilliant', collection:'elite',
     holder:{box:[98,554,246,51],x:104,y:580,light:105,color:'#ebebeb'},
     fee:{label:'미국 연회비 US$650',url:'https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/'} },
+  { name:'Dubai First Royale', art:'dubai-first-royale', collection:'elite', holder:{x:124,y:569,color:'#e1c683'},
+    access:{label:'클래식 디자인 · UAE 초청 전용',url:'https://www.emirates247.com/eb247/news/diamond-studded-card-shows-you-ve-arrived-2008-03-10-1.216200'},
+    source:{label:'Khaleej Times 이미지',url:'https://media.assettype.com/khaleejtimes-arabic%2F2025-06-02%2Fw2e22c7l%2FWhatsApp_Image_2025_05_16_at_12_27_03.jpeg'} },
   { name:'삼성 THE iD. TITANIUM', variant:'Everlasting Glow', art:'samsung-titanium-glow', collection:'domestic', holder:{x:116,y:581,color:'#f5ecd9'} },
   { name:'삼성 THE iD. TITANIUM', variant:'with Dignity', art:'samsung-titanium-dignity', collection:'domestic', holder:{x:116,y:581,color:'#e7e5e1'} },
   { name:'삼성카드 taptap O', art:'samsung-taptap-o', collection:'domestic', holder:{x:105,y:577,color:'#59273d'} },
