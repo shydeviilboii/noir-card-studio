@@ -29,6 +29,21 @@ main{display:grid;grid-template-columns:1.43fr 1fr;gap:48px;padding:42px 0 28px;
 .stage-head span:first-child::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:9px}
 .view{display:grid;place-items:center;min-height:385px;padding:11%;background:radial-gradient(ellipse at 47% 47%,#393831,#22221e 62%,#191916);border:1px solid var(--line)}
 #preview{display:block;width:100%;height:auto;border-radius:5% / 8%;box-shadow:0 26px 53px #0009,0 2px 7px #0008;touch-action:pan-y}
+.preview-frame{position:relative;width:100%}
+.preview-frame[data-pan] #preview,.name-handle{touch-action:none;cursor:grab}
+.preview-frame[data-dragging] #preview,.preview-frame[data-dragging] .name-handle{cursor:grabbing}
+.name-handle{position:absolute;border:1px dashed #fff9;background:transparent;padding:0;border-radius:3px}
+.edit-hint{color:var(--muted);font-size:12px;margin:0 0 11px}
+.photo-row{display:flex;gap:8px;margin-bottom:13px}
+.photo-picker{flex:1;text-align:center;margin:0}
+.photo-row button{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.photo-row:focus-within .photo-picker:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.photo-tuning{margin-bottom:12px}
+.photo-tuning .two{margin-top:8px}
+.swatch{width:34px;height:34px;background:var(--swatch);border:1px solid #ffffff45;border-radius:50%}
+.swatch[aria-pressed=true]{outline:1px solid var(--accent);outline-offset:2px}
+#text-color{width:36px;border-radius:6px}
 .steps{display:flex;gap:6px;margin-bottom:22px}
 .step-tab{flex:1;border:1px solid var(--line);background:transparent;padding:8px 4px;color:var(--muted);border-radius:3px;font-size:13px}
 .step-tab[aria-current=step]{border-color:var(--accent);color:var(--accent)}
@@ -79,7 +94,7 @@ footer p{margin:8px 0 0}
 <main>
 <section class="stage" aria-label="카드 미리보기">
 <div class="stage-head"><span>LIVE PREVIEW</span><span id="preview-finish">GLOSS</span></div>
-<div class="view"><canvas id="preview" width="1024" height="646" aria-label="현재 디자인한 카드 스킨 미리보기">카드 스킨 미리보기</canvas></div>
+<div class="view"><div id="preview-frame" class="preview-frame"><canvas id="preview" width="1024" height="646" aria-label="현재 디자인한 카드 스킨 미리보기">카드 스킨 미리보기</canvas><button class="name-handle" id="name-handle" type="button" aria-label="카드 이름 위치 이동" aria-describedby="name-hint" hidden></button></div></div>
 <div class="stage-foot"><span id="preview-name">OBSIDIAN</span><span>1024 × 646 PX</span></div>
 </section>
 <section class="editor" aria-label="카드 편집기">
@@ -99,21 +114,21 @@ footer p{margin:8px 0 0}
 <p id="premium-credit" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
 </div>
 <div id="custom" hidden>
-<div class="field"><label for="photo">내 사진 추가</label><input id="photo" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,image/gif"></div>
+<div class="photo-row"><label for="photo" class="minor photo-picker"><span id="photo-label">사진 추가</span><input id="photo" class="sr-only" type="file" accept="image/*,.heic,.heif"></label><button class="minor" type="button" id="remove-photo" hidden>사진 제거</button></div>
 <div id="photo-options" hidden>
+<p class="edit-hint">카드 위에서 사진을 끌어 구도를 맞춰봐.</p>
+<details class="photo-tuning"><summary>사진 세부 조정</summary>
 <div class="two">
 <div class="field"><label for="photo-x">가로 위치</label><input id="photo-x" type="range" min="0" max="100" value="50"></div>
 <div class="field"><label for="photo-y">세로 위치</label><input id="photo-y" type="range" min="0" max="100" value="50"></div>
 <div class="field"><label for="photo-zoom">확대</label><input id="photo-zoom" type="range" min="100" max="300" value="100"></div>
 <div class="field"><label for="photo-opacity">사진 강도</label><input id="photo-opacity" type="range" min="5" max="100" value="85"></div>
+</div></details>
 </div>
-<button class="minor field" type="button" id="remove-photo">사진 제거</button>
-</div>
-<div class="field"><label for="card-text">카드 문구</label><input id="card-text" type="text" maxlength="32" placeholder="이름 또는 짧은 문구" autocomplete="off"></div>
-<div class="two">
+<div class="field"><label for="card-text">카드에 넣을 이름</label><input id="card-text" type="text" maxlength="32" placeholder="이름 또는 짧은 문구" autocomplete="off"></div>
+<p class="edit-hint" id="name-hint" hidden>카드 위의 이름을 끌어서 옮겨봐. 키보드로는 방향키를 써.</p>
 <fieldset class="field"><legend>글꼴</legend><div class="row" id="fonts"></div></fieldset>
-<div class="field"><label for="text-color">글자색</label><input id="text-color" type="color" value="#fff5e5"></div>
-</div>
+<fieldset class="field"><legend>글자색</legend><div class="row" id="text-colors"><input id="text-color" aria-label="직접 색상 선택" type="color" value="#ffffff"></div></fieldset>
 </div>
 <div id="finish" hidden>
 <fieldset class="field"><legend>스티커</legend><div class="row" id="stickers"></div></fieldset>
@@ -154,11 +169,16 @@ const themes = [
   { name:'Ultraviolet', colors:['#100f26','#3f376d','#926eba','#dfb2ec'], style:'contour' }
 ];
 const typefaces = [
-  ['고딕','650 38px system-ui'], ['세리프','italic 42px Georgia'], ['모노','36px ui-monospace, monospace']
+  ['볼드','700 58px system-ui'], ['클래식','600 58px Georgia, serif'],
+  ['스크립트','italic 58px "Snell Roundhand", "Brush Script MT", cursive'], ['모노','600 54px ui-monospace, monospace']
 ];
 const finishNames = [['gloss','유광'],['matte','무광'],['holo','홀로그램']];
 const stickerNames = [['✦','반짝임'],['✶','별'],['♡','하트'],['☾','달'],['♢','다이아'],['✿','꽃'],['⚡','번개'],['🦋','나비'],['🎀','리본'],['🍒','체리']];
-const state = { step:0, theme:0, font:0, finish:'matte', photo:null, stickers:[], active:-1 };
+const state = { step:0, theme:0, font:0, finish:'matte', photo:null, namePosition:null, stickers:[], active:-1 };
+const preview = byId('preview');
+const previewFrame = byId('preview-frame');
+const nameHandle = byId('name-handle');
+let renderedName;
 const themeByCollection = { premium:0, original:themes.findIndex(theme=>!theme.art) };
 const unavailableArtwork = new Set();
 const artwork = themes.map(theme => {
@@ -226,8 +246,41 @@ function paintArtwork(ctx, theme) {
   }
 }
 
+function photoOverflow() {
+  const {naturalWidth,naturalHeight} = state.photo;
+  const scale = Math.max(W/naturalWidth,H/naturalHeight) * Number(byId('photo-zoom').value)/100;
+  return {x: Math.max(0,naturalWidth*scale-W), y: Math.max(0,naturalHeight*scale-H)};
+}
+
+function clamp(value,min,max) {
+  return Math.max(min,Math.min(max,value));
+}
+
+function paintName(ctx) {
+  const text = byId('card-text').value.trim();
+  nameHandle.hidden = state.step!==1 || !text;
+  byId('name-hint').hidden = !text;
+  if (!text) return;
+  ctx.textAlign = 'left';
+  ctx.font = typefaces[state.font][1];
+  const width = Math.min(ctx.measureText(text).width,W-76);
+  const anchor = state.namePosition ?? (themes[state.theme].art ? {x:100,y:513} : {x:62,y:542});
+  const x = clamp(anchor.x,26,W-width-26);
+  const y = clamp(anchor.y,39,H-39);
+  renderedName = {x,y,width};
+  ctx.fillStyle = byId('text-color').value;
+  ctx.shadowColor = '#0009';
+  ctx.shadowBlur = 6;
+  ctx.fillText(text,x,y,width);
+  ctx.shadowBlur = 0;
+  Object.assign(nameHandle.style,{
+    left:100*(x-10)/W+'%', top:100*(y-33)/H+'%',
+    width:100*(width+20)/W+'%', height:100*66/H+'%'
+  });
+}
+
 function render() {
-  const ctx = byId('preview').getContext('2d');
+  const ctx = preview.getContext('2d');
   const cardArt = artwork[state.theme];
   ctx.clearRect(0,0,W,H);
   if (cardArt) ctx.drawImage(cardArt,0,0,W,H);
@@ -236,12 +289,12 @@ function render() {
     ctx.fillRect(0,0,W,H);
   }
   if (state.photo) {
-    const image = state.photo;
-    const scale = Math.max(W/image.naturalWidth,H/image.naturalHeight) * Number(byId('photo-zoom').value)/100;
-    const width = image.naturalWidth*scale, height = image.naturalHeight*scale;
+    const overflow = photoOverflow();
     ctx.globalAlpha = Number(byId('photo-opacity').value)/100;
-    ctx.drawImage(image,(W-width)*Number(byId('photo-x').value)/100,(H-height)*Number(byId('photo-y').value)/100,width,height);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.drawImage(state.photo,-overflow.x*Number(byId('photo-x').value)/100,-overflow.y*Number(byId('photo-y').value)/100,W+overflow.x,H+overflow.y);
     ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
   if (state.finish !== 'matte') {
     const shine = ctx.createLinearGradient(130,70,850,660);
@@ -259,13 +312,8 @@ function render() {
   for (const sticker of state.stickers) {
     ctx.fillText(sticker.symbol,sticker.x*W/100,sticker.y*H/100);
   }
-  ctx.textAlign = 'left';
-  ctx.font = typefaces[state.font][1];
-  ctx.fillStyle = byId('text-color').value;
-  ctx.shadowColor = '#0009';
-  ctx.shadowBlur = 8;
-  ctx.fillText(byId('card-text').value.trim(),56,H-63,W-112);
-  ctx.shadowBlur = 0;
+  paintName(ctx);
+  previewFrame.toggleAttribute('data-pan',state.step===1 && Boolean(state.photo));
   byId('preview-name').textContent = themes[state.theme].name.toUpperCase();
   byId('preview-finish').textContent = state.finish.toUpperCase();
   byId('next').disabled = state.step===2 && !cardArt;
@@ -346,6 +394,27 @@ typefaces.forEach(([label],i) => {
   button.className = 'minor';
 });
 
+const colorChoices = [['흰색','#ffffff'],['검정','#111111'],['골드','#e8c46c'],['핑크','#ff8eb7']];
+const colorButtons = colorChoices.map(([label,color]) => {
+  const button = appendOption('text-colors','',() => {
+    byId('text-color').value = color;
+    updateTextColor();
+  },byId('text-color').value===color);
+  button.className = 'swatch';
+  button.setAttribute('aria-label',label);
+  button.style.setProperty('--swatch',color);
+  return button;
+});
+byId('text-colors').append(byId('text-color'));
+byId('text-color').addEventListener('input',updateTextColor);
+
+function updateTextColor() {
+  colorButtons.forEach((button,index) => {
+    button.setAttribute('aria-pressed',String(byId('text-color').value===colorChoices[index][1]));
+  });
+  render();
+}
+
 finishNames.forEach(([key,label]) => {
   const button = appendOption('finishes',label,() => {
     state.finish = key;
@@ -399,28 +468,88 @@ for (const axis of ['x','y']) {
     render();
   });
 }
-for (const id of ['photo-x','photo-y','photo-zoom','photo-opacity','card-text','text-color']) {
+for (const id of ['photo-x','photo-y','photo-zoom','photo-opacity','card-text']) {
   byId(id).addEventListener('input',render);
+}
+
+let drag;
+previewFrame.addEventListener('pointerdown',event => {
+  if (state.step!==1 || drag || event.button!==0) return;
+  if (event.target===nameHandle) {
+    drag = {kind:'name', x:renderedName.x, y:renderedName.y};
+  } else if (event.target===preview && state.photo) {
+    drag = {kind:'photo', x:Number(byId('photo-x').value), y:Number(byId('photo-y').value)};
+  } else return;
+  const rect = preview.getBoundingClientRect();
+  Object.assign(drag,{id:event.pointerId,startX:event.clientX,startY:event.clientY,scaleX:W/rect.width,scaleY:H/rect.height});
+  previewFrame.setPointerCapture(event.pointerId);
+  previewFrame.setAttribute('data-dragging','');
+});
+
+previewFrame.addEventListener('pointermove',event => {
+  if (drag?.id!==event.pointerId) return;
+  const dx = (event.clientX-drag.startX)*drag.scaleX;
+  const dy = (event.clientY-drag.startY)*drag.scaleY;
+  if (drag.kind==='name') {
+    moveName(drag.x+dx,drag.y+dy);
+    return;
+  }
+  if (!state.photo) return;
+  const overflow = photoOverflow();
+  if (overflow.x>0) byId('photo-x').value = clamp(drag.x-100*dx/overflow.x,0,100);
+  if (overflow.y>0) byId('photo-y').value = clamp(drag.y-100*dy/overflow.y,0,100);
+  render();
+});
+
+previewFrame.addEventListener('lostpointercapture',() => {
+  drag = null;
+  previewFrame.removeAttribute('data-dragging');
+});
+
+function moveName(x,y) {
+  state.namePosition = {x:clamp(x,26,W-renderedName.width-26),y:clamp(y,39,H-39)};
+  render();
+}
+
+const keyMoves = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+nameHandle.addEventListener('keydown',event => {
+  const direction = keyMoves[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const distance = event.shiftKey ? 24 : 8;
+  moveName(renderedName.x+direction[0]*distance,renderedName.y+direction[1]*distance);
+});
+
+function updatePhotoControls() {
+  byId('photo-label').textContent = state.photo ? '사진 변경' : '사진 추가';
+  byId('photo-options').hidden = !state.photo;
+  byId('remove-photo').hidden = !state.photo;
+  for (const [id,value] of [['photo-x',50],['photo-y',50],['photo-zoom',100],['photo-opacity',85]]) {
+    byId(id).value = value;
+  }
 }
 
 let photoRequest = 0;
 byId('photo').addEventListener('change',async event => {
   const file = event.target.files[0];
   if (!file) return;
+  event.target.value = '';
   const request = ++photoRequest;
   const url = URL.createObjectURL(file);
   const image = new Image();
-  image.src = url;
   try {
-    await image.decode();
+    await new Promise((resolve,reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
     if (request !== photoRequest) return;
     state.photo = image;
-    byId('photo-options').hidden = false;
+    updatePhotoControls();
     showStatus('');
     render();
   } catch {
     if (request === photoRequest) {
-      event.target.value = '';
       showStatus('이 사진을 열 수 없어. JPG, PNG 또는 WebP로 다시 시도해 봐.');
     }
   } finally {
@@ -431,18 +560,14 @@ byId('photo').addEventListener('change',async event => {
 byId('remove-photo').addEventListener('click',() => {
   photoRequest++;
   state.photo = null;
-  byId('photo').value = '';
-  byId('photo-options').hidden = true;
-  for (const [id,value] of [['photo-x',50],['photo-y',50],['photo-zoom',100],['photo-opacity',85]]) {
-    byId(id).value = value;
-  }
+  updatePhotoControls();
   showStatus('');
   render();
 });
 
 const steps = [
   ['design','카드 디자인 선택','스킨의 바탕이 될 디자인을 골라봐.'],
-  ['custom','나만의 카드 편집','사진을 넣거나 문구와 글꼴을 바꿔봐.'],
+  ['custom','나만의 카드 편집','사진이나 이름을 넣고, 미리보기에서 위치를 옮겨봐.'],
   ['finish','스티커와 마감','스티커와 표면 질감을 고르고 PNG로 저장해.']
 ];
 
@@ -463,6 +588,7 @@ function goTo(step, focus = true) {
   byId('next').textContent = step===2 ? 'PNG 다운로드' : '다음';
   byId('next').disabled = step===2 && !artwork[state.theme];
   showStatus(unavailableArtwork.has(state.theme) ? '카드 이미지를 불러오지 못했어. 다른 디자인을 선택해 봐.' : '');
+  render();
   if (focus) byId('step-title').focus({preventScroll:true});
 }
 
@@ -485,7 +611,6 @@ byId('next').addEventListener('click',() => {
 });
 document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byId('wallet').open = true; });
 goTo(0,false);
-render();
 </script>
 </body>
 </html>
