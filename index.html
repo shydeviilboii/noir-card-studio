@@ -154,13 +154,20 @@ footer p{margin:8px 0 0}
 <script>
 const byId = id => document.getElementById(id);
 const W = 1024, H = 646;
+// Coordinates are measured from the issuer artwork at the export resolution.
+const holderAreas = {
+  centurion:{box:[101,556,220,48],x:107,y:581,light:48,color:'#cebfab'},
+  platinum:{box:[97,555,249,50],x:103,y:581,dark:148,color:'#202020'},
+  gold:{box:[97,555,244,50],x:103,y:581,dark:150,color:'#282315'},
+  delta:{box:[56,547,221,47],x:62,y:573,light:110,color:'#eff5f6'}
+};
 const themes = [
-  { name:'Centurion Black', art:'centurion-black' },
-  { name:'Centurion Geometric', art:'centurion-geometric' },
-  { name:'Centurion Botanical', art:'centurion-botanical' },
-  { name:'Platinum', art:'platinum' },
-  { name:'Gold', art:'gold' },
-  { name:'Delta Reserve', art:'delta-reserve' },
+  { name:'Centurion Black', art:'centurion-black', holder:holderAreas.centurion },
+  { name:'Centurion Geometric', art:'centurion-geometric', holder:holderAreas.centurion },
+  { name:'Centurion Botanical', art:'centurion-botanical', holder:holderAreas.centurion },
+  { name:'Platinum', art:'platinum', holder:holderAreas.platinum },
+  { name:'Gold', art:'gold', holder:holderAreas.gold },
+  { name:'Delta Reserve', art:'delta-reserve', holder:holderAreas.delta },
   { name:'Obsidian', colors:['#070708','#323439','#9f9c94','#e3dbca'], style:'ribbons' },
   { name:'Merlot', colors:['#17090e','#612b3c','#ce7e79','#f0c9b6'], style:'orbit' },
   { name:'Sterling', colors:['#303339','#7a8288','#d6dcdf','#fbf9f1'], style:'ribbons' },
@@ -181,6 +188,7 @@ const nameHandle = byId('name-handle');
 let renderedName;
 const themeByCollection = { premium:0, original:themes.findIndex(theme=>!theme.art) };
 const unavailableArtwork = new Set();
+const issuerImages = new Map();
 const artwork = themes.map(theme => {
   if (theme.art) return null;
   const canvas = document.createElement('canvas');
@@ -256,15 +264,95 @@ function clamp(value,min,max) {
   return Math.max(min,Math.min(max,value));
 }
 
+function loadIssuerImage(name) {
+  if (!issuerImages.has(name)) {
+    issuerImages.set(name,new Promise((resolve,reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = './cards/'+name+'.webp';
+    }));
+  }
+  return issuerImages.get(name);
+}
+
+function issuerCanvas(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  canvas.getContext('2d').drawImage(image,0,0,W,H);
+  return canvas;
+}
+
+function holderMask(pixels,width,height,holder) {
+  const mask = new Uint8Array(width*height);
+  const margin = 6;
+  const radius = holder===holderAreas.delta ? 4 : 3;
+  for (let y=margin;y<height-margin;y++) {
+    for (let x=margin;x<width-margin;x++) {
+      const offset = (y*width+x)*4;
+      const luminance = .21*pixels[offset]+.72*pixels[offset+1]+.07*pixels[offset+2];
+      if (holder.dark ? luminance>=holder.dark : luminance<=holder.light) continue;
+      // Cover the softened edges and shadows of the printed glyphs as well.
+      for (let dy=-radius;dy<=radius;dy++) {
+        mask.fill(1,(y+dy)*width+x-radius,(y+dy)*width+x+radius+1);
+      }
+    }
+  }
+  return mask;
+}
+
+function restoreHolderBackground(canvas,holder,maskSource=canvas) {
+  const [x,y,width,height] = holder.box;
+  const padding = 6;
+  const box = [x-padding,y-padding,width+2*padding,height+2*padding];
+  const ctx = canvas.getContext('2d');
+  const patch = ctx.getImageData(...box);
+  const maskPixels = maskSource===canvas ? patch : maskSource.getContext('2d').getImageData(...box);
+  const stride = patch.width;
+  const mask = holderMask(maskPixels.data,stride,patch.height,holder);
+  for (let i=0;i<mask.length;i++) {
+    if (!mask[i]) continue;
+    for (let channel=0;channel<3;channel++) {
+      let sum = 0;
+      let weights = 0;
+      for (const step of [-1,1,-stride,stride]) {
+        let index = i+step;
+        while (mask[index]) index+=step;
+        const distance = (index-i)/step;
+        const weight = 1/(distance*distance);
+        sum += patch.data[index*4+channel]*weight;
+        weights += weight;
+      }
+      patch.data[i*4+channel] = Math.round(sum/weights);
+    }
+  }
+  ctx.putImageData(patch,box[0],box[1]);
+}
+
+let centurionMaskSource;
+async function cleanIssuerArtwork(theme) {
+  const canvas = issuerCanvas(await loadIssuerImage(theme.art));
+  if (theme.holder===holderAreas.centurion && theme.art!=='centurion-black') {
+    centurionMaskSource ??= loadIssuerImage('centurion-black').then(issuerCanvas);
+    restoreHolderBackground(canvas,theme.holder,await centurionMaskSource);
+  } else {
+    restoreHolderBackground(canvas,theme.holder);
+  }
+  return canvas;
+}
+
 function paintName(ctx) {
   const text = byId('card-text').value.trim();
   nameHandle.hidden = state.step!==1 || !text;
   byId('name-hint').hidden = !text;
   if (!text) return;
   ctx.textAlign = 'left';
-  ctx.font = typefaces[state.font][1];
-  const width = Math.min(ctx.measureText(text).width,W-76);
-  const anchor = state.namePosition ?? (themes[state.theme].art ? {x:100,y:513} : {x:62,y:542});
+  const holder = themes[state.theme].holder;
+  const font = typefaces[state.font][1];
+  ctx.font = holder ? font.replace(/\d+px/,'44px') : font;
+  const anchor = state.namePosition ?? holder ?? {x:62,y:542};
+  const width = Math.min(ctx.measureText(text).width,holder ? 590 : W-76);
   const x = clamp(anchor.x,26,W-width-26);
   const y = clamp(anchor.y,39,H-39);
   renderedName = {x,y,width};
@@ -337,6 +425,10 @@ function pressOnly(button) {
 
 function selectTheme(i) {
   state.theme = i;
+  if (!manualTextColor) {
+    byId('text-color').value = themes[i].holder?.color ?? '#ffffff';
+    syncTextColor();
+  }
   pressOnly(themeButtons[i]);
   showStatus(unavailableArtwork.has(i) ? '카드 이미지를 불러오지 못했어. 다른 디자인을 선택해 봐.' : '');
   render();
@@ -360,17 +452,14 @@ const themeButtons = themes.map((theme,i) => {
   button.replaceChildren(thumb,caption);
   const drawThumb = () => thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
   if (theme.art) {
-    const image = new Image();
-    image.onload = () => {
-      artwork[i] = image;
+    cleanIssuerArtwork(theme).then(canvas => {
+      artwork[i] = canvas;
       drawThumb();
       if (state.theme===i) render();
-    };
-    image.onerror = () => {
+    }).catch(() => {
       unavailableArtwork.add(i);
       if (state.theme===i) selectTheme(i);
-    };
-    image.src = './cards/'+theme.art+'.webp';
+    });
   } else drawThumb();
   return button;
 });
@@ -395,6 +484,7 @@ typefaces.forEach(([label],i) => {
 });
 
 const colorChoices = [['흰색','#ffffff'],['검정','#111111'],['골드','#e8c46c'],['핑크','#ff8eb7']];
+let manualTextColor = false;
 const colorButtons = colorChoices.map(([label,color]) => {
   const button = appendOption('text-colors','',() => {
     byId('text-color').value = color;
@@ -409,10 +499,15 @@ byId('text-colors').append(byId('text-color'));
 byId('text-color').addEventListener('input',updateTextColor);
 
 function updateTextColor() {
+  manualTextColor = true;
+  syncTextColor();
+  render();
+}
+
+function syncTextColor() {
   colorButtons.forEach((button,index) => {
     button.setAttribute('aria-pressed',String(byId('text-color').value===colorChoices[index][1]));
   });
-  render();
 }
 
 finishNames.forEach(([key,label]) => {
@@ -610,6 +705,8 @@ byId('next').addEventListener('click',() => {
   showStatus('PNG 다운로드를 시작했어.');
 });
 document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byId('wallet').open = true; });
+byId('text-color').value = themes[state.theme].holder.color;
+syncTextColor();
 goTo(0,false);
 </script>
 </body>
