@@ -38,7 +38,12 @@ h1{margin:0;font-size:clamp(29px,3.6vw,49px);font-weight:650;line-height:1.18;le
 .choice,.finish,.sticker,.minor{background:var(--panel);border:1px solid var(--line);border-radius:4px}
 .choice{padding:7px 7px 8px;text-align:left;min-width:0}
 .choice canvas{display:block;width:100%;height:auto;border-radius:3px;margin-bottom:5px}
-.choice span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.choice span{display:block;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.choice canvas{background:#24231f}
+.collections{display:flex;gap:6px;margin-bottom:12px}
+.collections button{margin:0}
+.source-note{color:var(--muted);font-size:12px;margin:9px 0 0}
+.source-note a{color:inherit;text-underline-offset:3px}
 [aria-pressed=true]{border-color:var(--accent)!important}
 .field{margin:0 0 13px}
 .field label,.field legend,.label{display:block;margin:0 0 5px;font-size:13px}
@@ -85,7 +90,14 @@ footer p{margin:8px 0 0}
 </nav>
 <h1 id="step-title" tabindex="-1">카드 디자인 선택</h1>
 <p class="intro" id="step-description">스킨의 바탕이 될 디자인을 골라봐.</p>
-<div id="design" class="choices" aria-label="기본 디자인"></div>
+<div id="design">
+<div class="collections" aria-label="디자인 종류">
+<button class="minor" type="button" data-collection="premium" aria-pressed="true">아메리칸 익스프레스</button>
+<button class="minor" type="button" data-collection="original" aria-pressed="false">NOIR 오리지널</button>
+</div>
+<div id="design-choices" class="choices" aria-label="카드 디자인"></div>
+<p id="premium-credit" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
+</div>
 <div id="custom" hidden>
 <div class="field"><label for="photo">내 사진 추가</label><input id="photo" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,image/gif"></div>
 <div id="photo-options" hidden>
@@ -128,6 +140,12 @@ footer p{margin:8px 0 0}
 const byId = id => document.getElementById(id);
 const W = 1024, H = 646;
 const themes = [
+  { name:'Centurion Black', art:'centurion-black' },
+  { name:'Centurion Geometric', art:'centurion-geometric' },
+  { name:'Centurion Botanical', art:'centurion-botanical' },
+  { name:'Platinum', art:'platinum' },
+  { name:'Gold', art:'gold' },
+  { name:'Delta Reserve', art:'delta-reserve' },
   { name:'Obsidian', colors:['#070708','#323439','#9f9c94','#e3dbca'], style:'ribbons' },
   { name:'Merlot', colors:['#17090e','#612b3c','#ce7e79','#f0c9b6'], style:'orbit' },
   { name:'Sterling', colors:['#303339','#7a8288','#d6dcdf','#fbf9f1'], style:'ribbons' },
@@ -140,8 +158,11 @@ const typefaces = [
 ];
 const finishNames = [['gloss','유광'],['matte','무광'],['holo','홀로그램']];
 const stickerNames = [['✦','반짝임'],['✶','별'],['♡','하트'],['☾','달'],['♢','다이아'],['✿','꽃'],['⚡','번개'],['🦋','나비'],['🎀','리본'],['🍒','체리']];
-const state = { step:0, theme:0, font:0, finish:'gloss', photo:null, stickers:[], active:-1 };
+const state = { step:0, theme:0, font:0, finish:'matte', photo:null, stickers:[], active:-1 };
+const themeByCollection = { premium:0, original:themes.findIndex(theme=>!theme.art) };
+const unavailableArtwork = new Set();
 const artwork = themes.map(theme => {
+  if (theme.art) return null;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -207,7 +228,13 @@ function paintArtwork(ctx, theme) {
 
 function render() {
   const ctx = byId('preview').getContext('2d');
-  ctx.drawImage(artwork[state.theme],0,0);
+  const cardArt = artwork[state.theme];
+  ctx.clearRect(0,0,W,H);
+  if (cardArt) ctx.drawImage(cardArt,0,0,W,H);
+  else {
+    ctx.fillStyle = '#1b1b18';
+    ctx.fillRect(0,0,W,H);
+  }
   if (state.photo) {
     const image = state.photo;
     const scale = Math.max(W/image.naturalWidth,H/image.naturalHeight) * Number(byId('photo-zoom').value)/100;
@@ -241,6 +268,7 @@ function render() {
   ctx.shadowBlur = 0;
   byId('preview-name').textContent = themes[state.theme].name.toUpperCase();
   byId('preview-finish').textContent = state.finish.toUpperCase();
+  byId('next').disabled = state.step===2 && !cardArt;
 }
 
 function appendOption(container, label, choose, pressed) {
@@ -259,21 +287,54 @@ function pressOnly(button) {
   }
 }
 
-themes.forEach((theme,i) => {
-  const button = appendOption('design',theme.name,() => {
-    state.theme = i;
-    pressOnly(button);
-    render();
+function selectTheme(i) {
+  state.theme = i;
+  pressOnly(themeButtons[i]);
+  showStatus(unavailableArtwork.has(i) ? '카드 이미지를 불러오지 못했어. 다른 디자인을 선택해 봐.' : '');
+  render();
+}
+
+const themeButtons = themes.map((theme,i) => {
+  const collection = theme.art ? 'premium' : 'original';
+  const button = appendOption('design-choices',theme.name,() => {
+    themeByCollection[collection] = i;
+    selectTheme(i);
   },i===0);
   button.className = 'choice';
+  button.dataset.collection = collection;
+  button.hidden = collection !== 'premium';
   const thumb = document.createElement('canvas');
   thumb.width = 240;
   thumb.height = 152;
   thumb.setAttribute('aria-hidden','true');
-  thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
   const caption = document.createElement('span');
   caption.textContent = theme.name;
   button.replaceChildren(thumb,caption);
+  const drawThumb = () => thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
+  if (theme.art) {
+    const image = new Image();
+    image.onload = () => {
+      artwork[i] = image;
+      drawThumb();
+      if (state.theme===i) render();
+    };
+    image.onerror = () => {
+      unavailableArtwork.add(i);
+      if (state.theme===i) selectTheme(i);
+    };
+    image.src = './cards/'+theme.art+'.webp';
+  } else drawThumb();
+  return button;
+});
+
+document.querySelectorAll('.collections button').forEach(button => {
+  button.addEventListener('click',() => {
+    const collection = button.dataset.collection;
+    pressOnly(button);
+    themeButtons.forEach(option => { option.hidden = option.dataset.collection !== collection; });
+    byId('premium-credit').hidden = collection !== 'premium';
+    selectTheme(themeByCollection[collection]);
+  });
 });
 
 typefaces.forEach(([label],i) => {
@@ -400,7 +461,8 @@ function goTo(step, focus = true) {
   byId('step-description').textContent = steps[step][2];
   byId('back').hidden = step===0;
   byId('next').textContent = step===2 ? 'PNG 다운로드' : '다음';
-  showStatus('');
+  byId('next').disabled = step===2 && !artwork[state.theme];
+  showStatus(unavailableArtwork.has(state.theme) ? '카드 이미지를 불러오지 못했어. 다른 디자인을 선택해 봐.' : '');
   if (focus) byId('step-title').focus({preventScroll:true});
 }
 
@@ -415,7 +477,7 @@ byId('next').addEventListener('click',() => {
   }
   const link = document.createElement('a');
   link.href = byId('preview').toDataURL('image/png');
-  link.download = 'noir-'+themes[state.theme].name.toLowerCase()+'.png';
+  link.download = 'noir-'+themes[state.theme].name.toLowerCase().replaceAll(' ','-')+'.png';
   document.body.append(link);
   link.click();
   link.remove();
