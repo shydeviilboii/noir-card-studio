@@ -54,6 +54,7 @@ h1{margin:0;font-size:clamp(29px,3.6vw,49px);font-weight:650;line-height:1.18;le
 .choice{padding:7px 7px 8px;text-align:left;min-width:0}
 .choice canvas{display:block;width:100%;height:auto;border-radius:3px;margin-bottom:5px}
 .choice span{display:block;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.choice-fee{display:block;color:var(--muted);font-size:10px;line-height:1.3;margin-top:4px}
 .choice canvas{background:#24231f}
 .collections{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .collections button{margin:0}
@@ -96,6 +97,7 @@ footer p{margin:8px 0 0}
 <div class="stage-head"><span>LIVE PREVIEW</span><span id="preview-finish">GLOSS</span></div>
 <div class="view"><div id="preview-frame" class="preview-frame"><canvas id="preview" width="1024" height="646" aria-label="현재 디자인한 카드 스킨 미리보기">카드 스킨 미리보기</canvas><button class="name-handle" id="name-handle" type="button" aria-label="카드 이름 위치 이동" aria-describedby="name-hint" hidden></button></div></div>
 <div class="stage-foot"><span id="preview-name">OBSIDIAN</span><span>1024 × 646 PX</span></div>
+<p class="source-note" id="card-fee" hidden><a id="card-fee-source" target="_blank" rel="noopener"></a></p>
 </section>
 <section class="editor" aria-label="카드 편집기">
 <nav class="steps" aria-label="편집 단계">
@@ -108,12 +110,14 @@ footer p{margin:8px 0 0}
 <div id="design">
 <div class="collections" aria-label="디자인 종류">
 <button class="minor" type="button" data-collection="premium" aria-pressed="true">아메리칸 익스프레스</button>
+<button class="minor" type="button" data-collection="elite" aria-pressed="false">고연회비 카드</button>
 <button class="minor" type="button" data-collection="domestic" aria-pressed="false">국내 카드</button>
 <button class="minor" type="button" data-collection="global" aria-pressed="false">해외 카드</button>
 <button class="minor" type="button" data-collection="original" aria-pressed="false">NOIR 오리지널</button>
 </div>
 <div id="design-choices" class="choices" aria-label="카드 디자인"></div>
 <p data-source="premium" class="source-note">American Express의 공식 상품 이미지. <a href="https://www.americanexpress.com/content/dam/amex/de-at/homepage/Document/Centurion-card.pdf#page=3" target="_blank" rel="noopener">센추리온</a> · <a href="https://www.americanexpress.com/us/credit-cards/" target="_blank" rel="noopener">미국 카드 컬렉션</a></p>
+<p data-source="elite" class="source-note" hidden>연회비는 발급처가 공개한 본인 카드 기준이야. 현대카드 the Black은 <a href="https://x.com/sarrJIMIN/status/1994730888631128412" target="_blank" rel="noopener">공개된 Edition3 플레이트 이미지</a>를 사용했어.</p>
 <p data-source="domestic" class="source-note" hidden>공식 상품 이미지 · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1777" target="_blank" rel="noopener">삼성카드 TITANIUM</a> · <a href="https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1483" target="_blank" rel="noopener">taptap O</a> · <a href="https://www.kakaobank.com/products/checkcard" target="_blank" rel="noopener">카카오뱅크</a></p>
 <p data-source="global" class="source-note" hidden>공식 상품 이미지 · <a href="https://creditcards.chase.com/rewards-credit-cards/sapphire" target="_blank" rel="noopener">Chase</a> · <a href="https://www.capitalone.com/credit-cards/venture-x/" target="_blank" rel="noopener">Capital One</a> · <a href="https://www.citi.com/credit-cards/citi-strata-elite-credit-card" target="_blank" rel="noopener">Citi</a></p>
 </div>
@@ -165,13 +169,30 @@ const holderAreas = {
   gold:{box:[97,555,244,50],x:103,y:581,dark:150,color:'#282315'},
   delta:{box:[56,547,221,47],x:62,y:573,light:110,color:'#eff5f6'}
 };
+const usCenturionFee = {
+  label:'미국 연회비 US$5,000',
+  url:'https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q1-pdf-cmas/cps-charge/centurion-card-03-31-2025.pdf#page=1'
+};
 const themes = [
-  { name:'Centurion Black', art:'centurion-black', holder:holderAreas.centurion },
-  { name:'Centurion Geometric', art:'centurion-geometric', holder:holderAreas.centurion },
-  { name:'Centurion Botanical', art:'centurion-botanical', holder:holderAreas.centurion },
+  { name:'Centurion Black', art:'centurion-black', holder:holderAreas.centurion, fee:usCenturionFee },
+  { name:'Centurion Geometric', art:'centurion-geometric', holder:holderAreas.centurion, fee:usCenturionFee },
+  { name:'Centurion Botanical', art:'centurion-botanical', holder:holderAreas.centurion, fee:usCenturionFee },
   { name:'Platinum', art:'platinum', holder:holderAreas.platinum },
   { name:'Gold', art:'gold', holder:holderAreas.gold },
   { name:'Delta Reserve', art:'delta-reserve', holder:holderAreas.delta },
+  { name:'현대카드 the Black Edition3', art:'hyundai-the-black-edition3', collection:'elite', holder:{x:112,y:576,color:'#eeebe6'},
+    fee:{label:'연회비 250만원',url:'https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=TBE3&cardflag=RC'} },
+  { name:'하나카드 CLUB1 200', art:'hana-club1-200', collection:'elite', holder:{x:95,y:581,color:'#e4c772'},
+    fee:{label:'연회비 200만원',url:'https://www.hanacard.co.kr/PI15000000N.web?mID=PI15000000N&schID=pcd'} },
+  { name:'삼성카드 RAUME O (아시아나)', art:'samsung-raume-o', collection:'elite', holder:{x:118,y:584,color:'#393635'},
+    fee:{label:'연회비 200만원 · 발급 중단',url:'https://www.samsungcard.com/home/Card/Cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1176&webViewFirstPage=true'} },
+  { name:'Mastercard Gold Card', art:'luxury-mastercard-gold', collection:'elite', holder:{x:92,y:575,color:'#554416'},
+    fee:{label:'미국 연회비 US$1,199',url:'https://www.luxurycard.com/goldcard'} },
+  { name:'Mastercard Black Card', art:'luxury-mastercard-black', collection:'elite', holder:{x:92,y:575,color:'#f0efed'},
+    fee:{label:'미국 연회비 US$699',url:'https://www.luxurycard.com/blackcard'} },
+  { name:'Marriott Bonvoy Brilliant', art:'marriott-bonvoy-brilliant', collection:'elite',
+    holder:{box:[98,554,246,51],x:104,y:580,light:105,color:'#ebebeb'},
+    fee:{label:'미국 연회비 US$650',url:'https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/'} },
   { name:'삼성 THE iD. TITANIUM', variant:'Everlasting Glow', art:'samsung-titanium-glow', collection:'domestic', holder:{x:116,y:581,color:'#f5ecd9'} },
   { name:'삼성 THE iD. TITANIUM', variant:'with Dignity', art:'samsung-titanium-dignity', collection:'domestic', holder:{x:116,y:581,color:'#e7e5e1'} },
   { name:'삼성카드 taptap O', art:'samsung-taptap-o', collection:'domestic', holder:{x:105,y:577,color:'#59273d'} },
@@ -421,8 +442,14 @@ function render() {
   }
   paintName(ctx);
   previewFrame.toggleAttribute('data-pan',state.step===1 && Boolean(state.photo));
-  const {name,variant} = themes[state.theme];
+  const {name,variant,fee} = themes[state.theme];
   byId('preview-name').textContent = [name,variant].filter(Boolean).join(' · ').toUpperCase();
+  byId('card-fee').hidden = !fee;
+  if (fee) {
+    const source = byId('card-fee-source');
+    source.textContent = fee.label+' · 공식 안내';
+    source.href = fee.url;
+  }
   byId('preview-finish').textContent = state.finish.toUpperCase();
   byId('next').disabled = state.step===2 && !cardArt;
 }
@@ -470,6 +497,15 @@ const themeButtons = themes.map((theme,i) => {
   const caption = document.createElement('span');
   caption.textContent = [theme.name,theme.variant].filter(Boolean).join(' · ');
   button.replaceChildren(thumb,caption);
+  if (theme.fee) {
+    const fee = document.createElement('small');
+    fee.className = 'choice-fee';
+    fee.id = 'card-fee-'+i;
+    fee.textContent = theme.fee.label;
+    button.setAttribute('aria-label',caption.textContent);
+    button.setAttribute('aria-describedby',fee.id);
+    button.append(fee);
+  }
   if (artwork[i]) thumb.getContext('2d').drawImage(artwork[i],0,0,240,152);
   return button;
 });
@@ -735,7 +771,10 @@ document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byI
 byId('text-color').value = themes[state.theme].holder.color;
 syncTextColor();
 goTo(0,false);
-loadCollection('premium');
+const startingCollection = new URLSearchParams(location.search).get('collection');
+const startingTab = [...document.querySelectorAll('.collections button')].find(button=>button.dataset.collection===startingCollection);
+if (startingTab) startingTab.click();
+else loadCollection('premium');
 </script>
 </body>
 </html>
