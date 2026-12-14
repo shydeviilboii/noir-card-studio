@@ -74,6 +74,9 @@ input[type=checkbox]{accent-color:var(--accent)}
 input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);background:var(--panel);border-radius:4px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .row .minor{margin:0}
+.font-size-controls{display:flex;align-items:center;gap:10px}
+.font-size-controls input[type=range]{flex:1;min-width:0}
+.font-size-controls input[type=number]{width:84px;padding:6px 8px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px}
 .finish{padding:8px 10px;flex:1}
 .sticker{font:21px/1.35 system-ui;padding:5px 9px;min-width:42px}
 .actions{display:flex;gap:8px;margin-top:20px}
@@ -137,6 +140,10 @@ footer p{margin:8px 0 0}
 <div class="field"><label for="card-text">카드에 넣을 이름</label><input id="card-text" type="text" maxlength="32" placeholder="이름 또는 짧은 문구" autocomplete="off"></div>
 <p class="edit-hint" id="name-hint" hidden>카드 위의 이름을 끌어서 옮겨봐. 키보드로는 방향키를 써.</p>
 <fieldset class="field"><legend>글꼴</legend><div class="row" id="fonts"></div></fieldset>
+<div class="field">
+<label for="font-size-number">글씨 크기 (pt)</label>
+<div class="font-size-controls"><input id="font-size-range" type="range" min="8" max="96" step="0.5" value="33" aria-label="글씨 크기 슬라이더"><input id="font-size-number" type="number" min="8" max="96" step="0.5" value="33" inputmode="decimal"><span>pt</span></div>
+</div>
 <fieldset class="field"><legend>글자색</legend><div class="row" id="text-colors"><input id="text-color" aria-label="직접 색상 선택" type="color" value="#ffffff"></div></fieldset>
 </div>
 <div id="finish" hidden>
@@ -226,11 +233,17 @@ const themes = [
 ];
 const typefaces = [
   ['볼드','700 58px system-ui'], ['클래식','600 58px Georgia, serif'],
-  ['스크립트','italic 58px "Snell Roundhand", "Brush Script MT", cursive'], ['모노','600 54px ui-monospace, monospace']
+  ['스크립트','italic 58px "Snell Roundhand", "Brush Script MT", cursive'], ['모노','600 54px ui-monospace, monospace'],
+  ['산세리프','400 58px Arial, "Apple SD Gothic Neo", sans-serif'],
+  ['라이트','300 58px "Helvetica Neue", "Apple SD Gothic Neo", sans-serif'],
+  ['명조','400 58px "AppleMyungjo", "Batang", serif'],
+  ['타임스','400 58px "Times New Roman", serif'],
+  ['이탤릭','italic 58px Georgia, serif'],
+  ['타자기','400 58px "Courier New", monospace']
 ];
 const finishNames = [['gloss','유광'],['matte','무광'],['holo','홀로그램']];
 const stickerNames = [['✦','반짝임'],['✶','별'],['♡','하트'],['☾','달'],['♢','다이아'],['✿','꽃'],['⚡','번개'],['🦋','나비'],['🎀','리본'],['🍒','체리']];
-const state = { step:0, theme:0, font:0, finish:'matte', photo:null, namePosition:null, stickers:[], active:-1 };
+const state = { step:0, theme:0, font:0, fontSize:null, finish:'matte', photo:null, namePosition:null, stickers:[], active:-1 };
 const preview = byId('preview');
 const previewFrame = byId('preview-frame');
 const nameHandle = byId('name-handle');
@@ -398,6 +411,20 @@ async function cleanIssuerArtwork(theme) {
   return canvas;
 }
 
+function nameFont() {
+  const font = typefaces[state.font][1];
+  const defaultSize = themes[state.theme].holder ? 44 : Number(font.match(/[0-9]+px/)[0].slice(0,-2));
+  const size = state.fontSize===null ? defaultSize : state.fontSize*4/3;
+  return font.replace(/[0-9]+px/,size+'px');
+}
+
+function syncFontSize() {
+  const pixels = Number(nameFont().match(/[0-9.]+px/)[0].slice(0,-2));
+  const points = Math.round(pixels*3/4*2)/2;
+  byId('font-size-range').value = points;
+  byId('font-size-number').value = points;
+}
+
 function paintName(ctx,showControls) {
   const text = byId('card-text').value.trim();
   if (showControls) {
@@ -407,22 +434,24 @@ function paintName(ctx,showControls) {
   if (!text) return;
   ctx.textAlign = 'left';
   const holder = themes[state.theme].holder;
-  const font = typefaces[state.font][1];
-  ctx.font = holder ? font.replace(/\d+px/,'44px') : font;
+  ctx.font = nameFont();
+  const metrics = ctx.measureText(text);
+  const ascent = Math.max(1,metrics.actualBoundingBoxAscent);
+  const descent = Math.max(1,metrics.actualBoundingBoxDescent);
   const anchor = state.namePosition ?? holder ?? {x:62,y:542};
   const width = Math.min(ctx.measureText(text).width,holder ? 590 : W-76);
   const x = clamp(anchor.x,26,W-width-26);
-  const y = clamp(anchor.y,39,H-39);
+  const y = clamp(anchor.y,ascent+12,H-descent-12);
   ctx.fillStyle = byId('text-color').value;
   ctx.shadowColor = '#0009';
   ctx.shadowBlur = 6;
   ctx.fillText(text,x,y,width);
   ctx.shadowBlur = 0;
   if (showControls) {
-    renderedName = {x,y,width};
+    renderedName = {x,y,width,ascent,descent};
     Object.assign(nameHandle.style,{
-      left:100*(x-10)/W+'%', top:100*(y-33)/H+'%',
-      width:100*(width+20)/W+'%', height:100*66/H+'%'
+      left:100*(x-10)/W+'%', top:100*(y-ascent-8)/H+'%',
+      width:100*(width+20)/W+'%', height:100*(ascent+descent+16)/H+'%'
     });
   }
 }
@@ -502,6 +531,7 @@ function pressOnly(button) {
 
 function selectTheme(i) {
   state.theme = i;
+  syncFontSize();
   if (!manualTextColor) {
     byId('text-color').value = themes[i].holder?.color ?? '#ffffff';
     syncTextColor();
@@ -570,10 +600,26 @@ document.querySelectorAll('.collections button').forEach(button => {
 typefaces.forEach(([label],i) => {
   const button = appendOption('fonts',label,() => {
     state.font = i;
+    syncFontSize();
     pressOnly(button);
     render();
   },i===0);
   button.className = 'minor';
+  button.style.font = typefaces[i][1].replace(/[0-9]+px/,'14px');
+});
+
+function changeFontSize(event) {
+  const value = event.target.valueAsNumber;
+  if (!Number.isFinite(value)) return;
+  state.fontSize = Math.round(clamp(value,8,96)*2)/2;
+  byId('font-size-range').value = state.fontSize;
+  if (event.target.id==='font-size-range') byId('font-size-number').value = state.fontSize;
+  render();
+}
+byId('font-size-range').addEventListener('input',changeFontSize);
+byId('font-size-number').addEventListener('input',changeFontSize);
+byId('font-size-number').addEventListener('change',() => {
+  syncFontSize();
 });
 
 const colorChoices = [['흰색','#ffffff'],['검정','#111111'],['골드','#e8c46c'],['핑크','#ff8eb7']];
@@ -695,7 +741,7 @@ previewFrame.addEventListener('lostpointercapture',() => {
 });
 
 function moveName(x,y) {
-  state.namePosition = {x:clamp(x,26,W-renderedName.width-26),y:clamp(y,39,H-39)};
+  state.namePosition = {x:clamp(x,26,W-renderedName.width-26),y:clamp(y,renderedName.ascent+12,H-renderedName.descent-12)};
   render();
 }
 
@@ -813,6 +859,7 @@ byId('next').addEventListener('click',() => {
 document.querySelector('a[href="#wallet"]').addEventListener('click',() => { byId('wallet').open = true; });
 byId('text-color').value = themes[state.theme].holder.color;
 syncTextColor();
+syncFontSize();
 goTo(0,false);
 const startingCollection = new URLSearchParams(location.search).get('collection');
 const startingTab = [...document.querySelectorAll('.collections button')].find(button=>button.dataset.collection===startingCollection);
