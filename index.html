@@ -84,6 +84,14 @@ input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line
 .primary{flex:1;background:var(--accent);border:1px solid var(--accent);color:#1b2110;font-weight:700}
 .primary:disabled{opacity:.55;cursor:wait}
 .back{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.save-options{display:flex;gap:14px;margin-top:10px}
+.text-button{background:transparent;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:4px;color:var(--muted);font-size:13px}
+.save-preview{width:min(540px,calc(100% - 32px));max-height:90dvh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.save-preview::backdrop{background:#000b}
+.save-preview h2{margin:0;font-size:21px}
+.save-preview p{font-size:14px;color:var(--muted)}
+.save-preview img{display:block;width:100%;height:auto;border-radius:12px;-webkit-touch-callout:default;user-select:auto}
+.save-preview .back{padding:8px 14px}
 #status{margin:7px 0 0;color:var(--accent);font-size:13px}
 #status:empty{display:none}
 footer{border-top:1px solid var(--line);padding:15px 0 25px;color:var(--muted);font-size:13px}
@@ -159,6 +167,7 @@ footer p{margin:8px 0 0}
 <label class="edit-hint"><input id="export-hd" type="checkbox"> 고해상도 PNG (2048 × 1292)</label>
 </div>
 <div class="actions"><button type="button" class="back" id="back" hidden>이전</button><button type="button" class="primary" id="next">다음</button></div>
+<div class="save-options" id="save-options" hidden><button class="text-button" type="button" id="download-png">PNG 파일 다운로드</button><button class="text-button" type="button" id="open-image">저장용 이미지 열기</button></div>
 <p id="status" role="status"></p>
 </section>
 </main>
@@ -168,6 +177,12 @@ footer p{margin:8px 0 0}
 <p>사진과 문구는 브라우저에서만 처리돼.</p>
 </footer>
 </div>
+<dialog class="save-preview" id="save-preview" aria-labelledby="save-title">
+<h2 id="save-title">사진 앱에 저장</h2>
+<p>아래 이미지를 길게 누른 뒤 ‘사진에 저장’ 또는 ‘이미지 저장’을 선택해 줘.</p>
+<img id="save-image" alt="사진 앱에 저장할 완성된 카드 스킨">
+<form method="dialog" class="actions"><button type="submit" class="back">닫기</button></form>
+</dialog>
 <script>
 const byId = id => document.getElementById(id);
 const W = 1024, H = 646;
@@ -511,6 +526,8 @@ function render() {
   }
   byId('preview-finish').textContent = state.finish.toUpperCase();
   byId('next').disabled = state.step===2 && !artwork[state.theme];
+  byId('download-png').disabled = !artwork[state.theme];
+  byId('open-image').disabled = !artwork[state.theme];
 }
 
 function appendOption(container, label, choose, pressed) {
@@ -819,7 +836,8 @@ function goTo(step, focus = true) {
   byId('step-title').textContent = steps[step][1];
   byId('step-description').textContent = steps[step][2];
   byId('back').hidden = step===0;
-  byId('next').textContent = step===2 ? 'PNG 다운로드' : '다음';
+  byId('next').textContent = step===2 ? '사진 앱에 저장' : '다음';
+  byId('save-options').hidden = step!==2;
   byId('next').disabled = step===2 && !artwork[state.theme];
   showStatus(unavailableArtwork.has(state.theme) ? '카드 이미지를 불러오지 못했어. 다른 디자인을 선택해 봐.' : '');
   render();
@@ -833,11 +851,7 @@ byId('back').addEventListener('click',() => goTo(state.step-1));
 byId('export-hd').addEventListener('change',event => {
   byId('output-size').textContent = event.target.checked ? '2048 × 1292 PX' : '1024 × 646 PX';
 });
-byId('next').addEventListener('click',() => {
-  if (state.step < 2) {
-    goTo(state.step+1);
-    return;
-  }
+function exportImage() {
   let output = preview;
   if (byId('export-hd').checked) {
     output = document.createElement('canvas');
@@ -847,10 +861,64 @@ byId('next').addEventListener('click',() => {
     ctx.scale(2,2);
     paintCard(ctx);
   }
-  const link = document.createElement('a');
-  link.href = output.toDataURL('image/png');
   const theme = themes[state.theme];
-  link.download = 'noir-'+(theme.art ?? theme.name.toLowerCase())+'.png';
+  return {
+    dataUrl:output.toDataURL('image/png'),
+    filename:'noir-'+(theme.art ?? theme.name.toLowerCase())+'.png'
+  };
+}
+
+function openSavePreview(image) {
+  byId('save-image').src = image.dataUrl;
+  if (!byId('save-preview').open) byId('save-preview').showModal();
+}
+
+byId('next').addEventListener('click',async () => {
+  if (state.step < 2) {
+    goTo(state.step+1);
+    return;
+  }
+  if (!artwork[state.theme]) return;
+  let image;
+  try {
+    image = exportImage();
+    if (navigator.share && navigator.canShare && typeof File==='function') {
+      // Keep file preparation synchronous so iOS retains the button's user activation.
+      const binary = atob(image.dataUrl.split(',')[1]);
+      const bytes = Uint8Array.from(binary,character=>character.charCodeAt(0));
+      const file = new File([bytes],image.filename,{type:'image/png'});
+      const data = {files:[file]};
+      if (navigator.canShare(data)) {
+        showStatus('공유 메뉴에서 ‘이미지 저장’을 선택해 줘.');
+        await navigator.share(data);
+        return;
+      }
+    }
+    openSavePreview(image);
+    showStatus('이미지를 길게 눌러 사진 앱에 저장해 줘.');
+  } catch (error) {
+    if (error.name==='AbortError') {
+      showStatus('저장을 취소했어.');
+      return;
+    }
+    if (image) {
+      openSavePreview(image);
+      showStatus('이미지를 길게 눌러 저장하거나 PNG 다운로드를 눌러 줘.');
+    } else showStatus('이미지를 만들지 못했어. 다시 시도해 줘.');
+  }
+});
+
+byId('open-image').addEventListener('click',() => {
+  if (!artwork[state.theme]) return;
+  openSavePreview(exportImage());
+});
+
+byId('download-png').addEventListener('click',() => {
+  if (!artwork[state.theme]) return;
+  const image = exportImage();
+  const link = document.createElement('a');
+  link.href = image.dataUrl;
+  link.download = image.filename;
   document.body.append(link);
   link.click();
   link.remove();
